@@ -1,0 +1,22 @@
+{
+  "name": "Jinsb Swipe Guard",
+  "description": "Блокирует закрытие карточки Jinsb свайпом вверх.",
+  "packages": [
+    {
+      "id": "local.jinsb.swipeguard",
+      "name": "Jinsb Swipe Guard",
+      "version": "0.1.0",
+      "description": "Защищает карточку Jinsb от случайного закрытия в переключателе приложений.",
+      "section": "App Switcher",
+      "prefs": [
+        {
+          "key": "bundleID",
+          "title": "Bundle ID Jinsb",
+          "kind": "text",
+          "default": "com.34306.jinsb"
+        }
+      ],
+      "script": "const defaultBundleID = \"com.34306.jinsb\";\nlet reportedMatch = false;\nlet reportedLookupError = false;\n\nfunction protectsCard(container) {\n  const bundleID = String(pref(\"bundleID\") || \"\").trim() || defaultBundleID;\n  const items = container.appLayout()?.allItems();\n  return Array.isArray(items) && items.some(item => item?.bundleIdentifier() === bundleID);\n}\n\nif (!cls(\"SBFluidSwitcherItemContainer\")) {\n  log(\"[Jinsb Swipe Guard] Switcher card class unavailable\");\n} else {\n  try {\n    hook(\"SBFluidSwitcherItemContainer\", \"setKillable:\", (self, orig, killable) => {\n      let protect = false;\n      if (killable) {\n        try {\n          protect = protectsCard(self);\n        } catch (error) {\n          if (!reportedLookupError) {\n            reportedLookupError = true;\n            log(\"[Jinsb Swipe Guard] Card lookup failed: \" + error);\n          }\n        }\n      }\n      if (protect && !reportedMatch) {\n        reportedMatch = true;\n        log(\"[Jinsb Swipe Guard] Jinsb card protected\");\n      }\n      return orig(protect ? 0 : killable);\n    });\n  } catch (error) {\n    log(\"[Jinsb Swipe Guard] setKillable: unavailable: \" + error);\n  }\n}\n"
+    }
+  ]
+}
